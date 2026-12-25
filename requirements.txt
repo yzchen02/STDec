@@ -1,0 +1,28 @@
+# One runtime for LLaDA, Dream and LaViDa (Python 3.10).
+setuptools<81
+torch==2.9.1
+torchvision==0.24.1
+transformers==4.57.3
+accelerate==1.12.0
+numpy==1.26.4
+datasets==3.6.0
+mmengine-lite==0.10.7
+httpx==0.27.2
+peft==0.17.1
+loguru
+hf_transfer
+timm
+decord
+av
+ftfy
+shortuuid
+pytablewriter
+sqlitedict
+numexpr
+wandb
+chardet<6
+human-eval @ https://codeload.github.com/open-compass/human-eval/tar.gz/8d2b96aee463f2aed3c68d5d9ca2dcd24dc1e1aa
+-r evaluation/opencompass/requirements/runtime.txt
+-e ./evaluation/opencompass
+-e ./models
+-e ./evaluation/lmms_eval

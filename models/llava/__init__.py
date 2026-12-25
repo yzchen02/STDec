@@ -1,0 +1,1 @@
+"""LaViDa STDec inference package."""
