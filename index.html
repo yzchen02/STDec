@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="title" content="STDec: Spatio-Temporal Stability Guided Decoding for dLLMs">
+  <meta name="description" content="STDec is a training-free spatio-temporal stability guided decoding strategy for diffusion large language models.">
+  <meta name="keywords" content="STDec, dLLM, diffusion large language model, decoding, efficient inference">
+  <meta name="author" content="Yuzhe Chen, Jiale Cao, Xuyang Liu, Jin Xie, Aiping Yang, Yanwei Pang">
+  <meta name="robots" content="index, follow">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="STDec Project Page">
+  <meta property="og:title" content="STDec: Spatio-Temporal Stability Guided Decoding for dLLMs">
+  <meta property="og:description" content="Training-free spatio-temporal stability guided decoding for faster dLLM inference.">
+  <meta property="og:image" content="images/teaser.png">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="STDec Project Page">
+  <meta name="twitter:description" content="Training-free spatio-temporal stability guided decoding for faster dLLM inference.">
+  <meta name="twitter:image" content="images/teaser.png">
+
+  <title>STDec | NeurIPS 2026</title>
+
+  <link rel="icon" type="image/png" sizes="32x32" href="images/logo-startup.png?v=2">
+  <link rel="icon" type="image/png" sizes="192x192" href="images/logo-startup.png?v=2">
+  <link rel="shortcut icon" type="image/png" href="images/logo-startup.png?v=2">
+  <link rel="apple-touch-icon" href="images/logo-startup.png?v=2">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro">
+  <link rel="stylesheet" href="static/css/bulma.min.css">
+  <link rel="stylesheet" href="static/css/fontawesome.all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+  <link rel="stylesheet" href="styles.css?v=3">
+
+  <script defer src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+  <script defer src="static/js/fontawesome.all.min.js"></script>
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <main id="main-content">
+    <section class="hero stdec-hero">
+      <div class="hero-body">
+        <div class="container is-max-desktop has-text-centered">
+          <div class="hero-logo-wrap">
+            <img src="images/logo-startup.png" alt="STDec logo" class="hero-logo" loading="eager">
+          </div>
+          <h1 class="title is-1 publication-title">
+            STDec: Spatio-Temporal Stability Guided Decoding for dLLMs
+          </h1>
+
+          <div class="is-size-5 publication-authors">
+            <span class="author-block">Yuzhe Chen<sup>1</sup>,</span>
+            <span class="author-block">Jiale Cao<sup>1</sup>,</span>
+            <span class="author-block">Xuyang Liu<sup>2</sup>,</span>
+            <span class="author-block">Jin Xie<sup>3</sup>,</span>
+            <span class="author-block">Aiping Yang<sup>1</sup>,</span>
+            <span class="author-block">Yanwei Pang<sup>1</sup></span>
+          </div>
+
+          <div class="is-size-5 publication-affils" style="margin-top:0.15rem;">
+            <span class="author-block"><sup>1</sup>Tianjin University</span>
+            <span class="author-block"><sup>2</sup>The Hong Kong Polytechnic University</span>
+            <span class="author-block"><sup>3</sup>Chongqing University</span>
+          </div>
+
+          <div class="publication-venue">
+            <span class="venue-badge">NeurIPS 2026</span>
+          </div>
+
+          <div class="publication-links">
+            <a href="https://arxiv.org/pdf/2604.06330" target="_blank" rel="noopener" class="button is-light">
+              <span class="icon"><i class="fas fa-file-pdf"></i></span>
+              <span>Paper</span>
+            </a>
+            <a href="https://arxiv.org/abs/2604.06330" target="_blank" rel="noopener" class="button is-light">
+              <span class="icon"><i class="ai ai-arxiv"></i></span>
+              <span>arXiv</span>
+            </a>
+            <a href="https://github.com/yzchen02/STDec" target="_blank" rel="noopener" class="button is-light">
+              <span class="icon"><i class="fab fa-github"></i></span>
+              <span>Code</span>
+            </a>
+          </div>
+
+          <div class="hero-tagline">
+            <i>A training-free and cache-compatible <strong>spatio-temporal stability guided</strong> decoder that replaces global confidence thresholding with token-adaptive thresholds.</i>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section is-light">
+      <div class="container is-max-desktop">
+        <div class="highlight-layout">
+          <a class="highlight-figure" href="assets/figures/teaser.pdf" target="_blank" rel="noopener">
+            <img src="images/teaser.png?v=2" alt="STDec efficiency-quality trade-off across benchmarks and models" loading="eager">
+          </a>
+          <div class="highlight-metrics">
+            <div class="metric-card">
+              <div class="metric-value">10.03×</div>
+              <div class="metric-label">Avg. speedup on Dream-7B-Instruct (11.41 TPF)</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-value">7.60×</div>
+              <div class="metric-label">Avg. speedup on LLaDA-8B-Instruct (8.43 TPF)</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-value">3.57×</div>
+              <div class="metric-label">Avg. speedup on LaViDa-Reason (Multimodal)</div>
+            </div>
+          </div>
+        </div>
+        <p class="panel-caption teaser-caption">
+          <strong>Efficiency-quality trade-off compared with existing acceleration approaches.</strong> Across eight benchmarks (left) and three models (right), STDec delivers <strong>10.03×</strong> and <strong>7.60×</strong> average throughput gains on Dream-7B-Instruct and LLaDA-8B-Instruct, improves multimodal throughput to <strong>3.57×</strong> on LaViDa-Reason, and reaches up to <strong>47.80×</strong> speedup on 1024-token long-context decoding while preserving competitive overall quality.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container is-max-desktop">
+        <h2 class="title is-3 has-text-centered">Contributions</h2>
+        <div class="contrib-content">
+          <p><strong>(1) Spatio-temporal stability characterization:</strong> We conduct an empirical study showing that dLLM decoding exhibits strong spatio-temporal stability: newly decoded tokens tend to emerge near already decoded regions, and many tokens preserve the same predicted ID across multiple denoising steps before final decoding.</p>
+          <p><strong>(2) Token-adaptive decoding via spatio-temporal cues:</strong> We propose <strong>STDec</strong>, a training-free spatio-temporal stability guided decoding method that combines spatial-aware decoding and temporal-aware decoding to compute token-adaptive thresholds from local decoded states and cross-step ID consistency.</p>
+          <p><strong>(3) Strong efficiency-quality trade-off:</strong> Extensive experiments on textual reasoning, code generation, open-ended writing, and multimodal understanding demonstrate substantial acceleration while preserving generation quality—delivering an average <strong>7.60×</strong> speedup on LLaDA with no loss in average score and up to <strong>14.17×</strong> on MBPP—while remaining compatible with cache-based acceleration methods.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section is-light">
+      <div class="container is-max-desktop">
+        <h2 class="title is-3 section-title has-text-centered">Motivation</h2>
+        <div class="content has-text-justified motivation-copy motivation-intro">
+          <p>Existing dLLM decoders typically rely on a single global confidence threshold (such as top-<em>k</em> or fixed-threshold selection), treating all masked positions equally regardless of their local decoding context or prediction history. Our empirical analysis on HumanEval and GSM8K reveals two strong spatio-temporal regularities during iterative denoising that motivate token-adaptive thresholding.</p>
+        </div>
+        <div class="columns is-variable is-5 motivation-grid">
+          <div class="column is-6">
+            <div class="panel-card">
+              <a href="assets/figures/spatial_consistency_comparison.pdf" target="_blank" rel="noopener">
+                <img src="images/spatial_consistency.png" alt="Spatial stability analysis" loading="lazy">
+              </a>
+              <p class="panel-caption"><strong>(a) Spatial stability.</strong> Percentage of newly decoded tokens with at least <em>S</em> previously decoded neighbors within a radius of 2. More than 90% of decoded tokens appear near at least one previously decoded neighbor (94.20% on HumanEval, 91.39% on GSM8K), indicating that local decoded context provides a reliable spatial cue.</p>
+            </div>
+          </div>
+          <div class="column is-6">
+            <div class="panel-card">
+              <a href="assets/figures/temporal_consistency_comparison.pdf" target="_blank" rel="noopener">
+                <img src="images/temporal_consistency.png" alt="Temporal stability analysis" loading="lazy">
+              </a>
+              <p class="panel-caption"><strong>(b) Temporal stability.</strong> Percentage of decoded tokens whose top-1 predictions remain unchanged for at least <em>K</em> consecutive prior steps, along with confidence at the first ID-stable step vs. final step. Nearly 95% remain stable for <em>K</em> &ge; 1 with lower initial confidence, motivating temporal threshold relaxation.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container is-max-desktop">
+        <h2 class="title is-3 section-title has-text-centered">Method</h2>
+        <p class="content has-text-justified method-summary">STDec replaces the global confidence threshold with token-adaptive thresholds derived from two complementary modules. <strong>Spatial-aware decoding</strong> initializes a binary threshold seed map from decoded (&tau;<sub>low</sub>) and masked (&tau;<sub>high</sub>) positions and applies Gaussian smoothing (&sigma;) so masked tokens surrounded by more decoded neighbors receive lower spatial thresholds. <strong>Temporal-aware decoding</strong> tracks consecutive cross-step top-1 ID consistency and applies a relaxation factor (&alpha;) to further lower thresholds for temporally stable tokens. At each denoising step, tokens whose confidence meets or exceeds their unified spatio-temporal threshold are decoded in parallel.</p>
+
+        <div class="columns is-variable is-5">
+          <div class="column is-12">
+            <div class="panel-card">
+              <a href="assets/figures/method.pdf" target="_blank" rel="noopener">
+                <img src="images/overview.png?v=2" alt="STDec overall framework" loading="lazy">
+              </a>
+              <p class="panel-caption"><strong>Overview of STDec.</strong> Left: progressive token decoding across denoising steps in a dLLM. Middle: computation of spatio-temporal aware token-adaptive thresholds by combining spatially smoothed base thresholds with temporal relaxation factors derived from cross-step ID consistency.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section is-light">
+      <div class="container is-max-desktop">
+        <h2 class="title is-3 section-title has-text-centered">Main Results</h2>
+
+        <div class="exp-block">
+          <div class="exp-title"><strong>Textual reasoning benchmarks (Dream-7B-Instruct &amp; LLaDA-8B-Instruct).</strong> We report throughput (TPS&uarr;), relative speedup (Speed&uarr;), tokens per forward pass (TPF&uarr;), and task score (Score&uarr;). Bold values denote the best TPS, Speed, and TPF within each task group, while grayed scores indicate performance drops relative to the corresponding vanilla model.</div>
+          <div class="table-wrap">
+            <table class="table is-bordered is-fullwidth result-table result-table-wide">
+              <thead>
+                <tr>
+                  <th rowspan="2">Task</th>
+                  <th rowspan="2">Method</th>
+                  <th colspan="4">Dream-7B-Instruct</th>
+                  <th colspan="4">LLaDA-8B-Instruct</th>
+                </tr>
+                <tr>
+                  <th>TPS&uarr;</th>
+                  <th>Speed&uarr;</th>
+                  <th>TPF&uarr;</th>
+                  <th>Score&uarr;</th>
+                  <th>TPS&uarr;</th>
+                  <th>Speed&uarr;</th>
+                  <th>TPF&uarr;</th>
+                  <th>Score&uarr;</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="group-row"><td colspan="10">Code</td></tr>
+
+                <tr class="baseline-row">
+                  <td rowspan="10">MBPP</td>
+                  <td>Vanilla</td>
+                  <td>6.57</td><td>1.00×</td><td>1.00</td><td>51.40</td>
+                  <td>5.68</td><td>1.00×</td><td>1.00</td><td>37.60</td>
+                </tr>
+                <tr>
+                  <td>+ Half-Step</td>
+                  <td>13.11</td><td>2.00×</td><td>2.00</td><td class="score-drop">35.80</td>
+                  <td>11.51</td><td>2.03×</td><td>2.00</td><td class="score-drop">34.80</td>
+                </tr>
+                <tr>
+                  <td>+ dKV-Cache</td>
+                  <td>11.12</td><td>1.69×</td><td>1.00</td><td class="score-drop">49.60</td>
+                  <td>10.18</td><td>1.79×</td><td>1.00</td><td>39.00</td>
+                </tr>
+                <tr>
+                  <td>+ Fast-dLLM</td>
+                  <td>56.88</td><td>8.66×</td><td>8.74</td><td>54.80</td>
+                  <td>62.68</td><td>11.04×</td><td>11.42</td><td class="score-drop">37.40</td>
+                </tr>
+                <tr>
+                  <td>+ LocalLeap</td>
+                  <td>63.65</td><td>9.69×</td><td>8.96</td><td>53.60</td>
+                  <td>76.48</td><td>13.46×</td><td>11.83</td><td>37.60</td>
+                </tr>
+                <tr>
+                  <td>+ EB-Sampler</td>
+                  <td>49.14</td><td>7.48×</td><td>7.49</td><td>55.40</td>
+                  <td>35.58</td><td>6.26×</td><td>6.29</td><td>38.40</td>
+                </tr>
+                <tr>
+                  <td>+ KLASS</td>
+                  <td>42.11</td><td>6.41×</td><td>7.48</td><td>54.80</td>
+                  <td>36.03</td><td>6.34×</td><td>7.02</td><td class="score-drop">37.40</td>
+                </tr>
+                <tr>
+                  <td>+ Sparse-dLLM</td>
+                  <td>34.90</td><td>5.31×</td><td>1.00</td><td class="score-drop">48.80</td>
+                  <td>29.83</td><td>5.25×</td><td>1.00</td><td class="score-drop">35.20</td>
+                </tr>
+                <tr>
+                  <td>+ Learn2PD</td>
+                  <td>40.07</td><td>6.10×</td><td>6.08</td><td class="score-drop">50.20</td>
+                  <td>76.76</td><td>13.51×</td><td>13.35</td><td>38.00</td>
+                </tr>
+                <tr class="ours-row">
+                  <td>+ STDec</td>
+                  <td class="best-val">91.16</td><td class="best-val">13.88×</td><td class="best-val">14.16</td><td>55.60</td>
+                  <td class="best-val">80.47</td><td class="best-val">14.17×</td><td class="best-val">14.03</td><td>38.40</td>
+                </tr>
+
+                <tr class="baseline-row">
+                  <td rowspan="10">HumanEval</td>
+                  <td>Vanilla</td>
+                  <td>11.82</td><td>1.00×</td><td>1.00</td><td>59.15</td>
+                  <td>10.82</td><td>1.00×</td><td>1.00</td><td>48.17</td>
+                </tr>
+                <tr>
+                  <td>+ Half-Step</td>
+                  <td>23.69</td><td>2.00×</td><td>2.00</td><td class="score-drop">35.37</td>
+                  <td>21.67</td><td>2.00×</td><td>2.00</td><td class="score-drop">35.37</td>
+                </tr>
+                <tr>
+                  <td>+ dKV-Cache</td>
+                  <td>15.21</td><td>1.29×</td><td>1.00</td><td class="score-drop">56.10</td>
+                  <td>14.23</td><td>1.32×</td><td>1.00</td><td class="score-drop">46.95</td>
+                </tr>
+                <tr>
+                  <td>+ Fast-dLLM</td>
+                  <td>46.87</td><td>3.97×</td><td>4.03</td><td>62.20</td>
+                  <td>38.49</td><td>3.56×</td><td>3.95</td><td>48.78</td>
+                </tr>
+                <tr>
+                  <td>+ LocalLeap</td>
+                  <td>53.80</td><td>4.55×</td><td>4.46</td><td class="score-drop">58.54</td>
+                  <td>50.33</td><td>4.65×</td><td class="best-val">4.85</td><td class="score-drop">46.34</td>
+                </tr>
+                <tr>
+                  <td>+ EB-Sampler</td>
+                  <td>35.48</td><td>3.00×</td><td>3.01</td><td>63.41</td>
+                  <td>24.47</td><td>2.26×</td><td>2.27</td><td class="score-drop">43.90</td>
+                </tr>
+                <tr>
+                  <td>+ KLASS</td>
+                  <td>27.77</td><td>2.35×</td><td>3.07</td><td>62.20</td>
+                  <td>20.44</td><td>1.89×</td><td>2.31</td><td>48.17</td>
+                </tr>
+                <tr>
+                  <td>+ Sparse-dLLM</td>
+                  <td>40.23</td><td>3.40×</td><td>1.00</td><td class="score-drop">58.54</td>
+                  <td>35.93</td><td>3.32×</td><td>1.00</td><td class="score-drop">39.63</td>
+                </tr>
+                <tr>
+                  <td>+ Learn2PD</td>
+                  <td>32.99</td><td>2.79×</td><td>2.52</td><td class="score-drop">58.54</td>
+                  <td>51.17</td><td>4.73×</td><td>4.77</td><td class="score-drop">46.95</td>
+                </tr>
+                <tr class="ours-row">
+                  <td>+ STDec</td>
+                  <td class="best-val">64.50</td><td class="best-val">5.46×</td><td class="best-val">5.48</td><td>60.37</td>
+                  <td class="best-val">52.92</td><td class="best-val">4.89×</td><td class="best-val">4.85</td><td>48.78</td>
+                </tr>
+
+                <tr class="group-row"><td colspan="10">Mathematics &amp; Science</td></tr>
+
+                <tr class="baseline-row">
+                  <td rowspan="10">GPQA</td>
+                  <td>Vanilla</td>
+                  <td>6.95</td><td>1.00×</td><td>1.00</td><td>32.83</td>
+                  <td>6.24</td><td>1.00×</td><td>1.00</td><td>28.79</td>
+                </tr>
+                <tr>
+                  <td>+ Half-Step</td>
+                  <td>13.88</td><td>2.00×</td><td>2.00</td><td class="score-drop">32.32</td>
+                  <td>12.66</td><td>2.03×</td><td>2.00</td><td>30.81</td>
+                </tr>
+                <tr>
+                  <td>+ dKV-Cache</td>
+                  <td>13.21</td><td>1.90×</td><td>1.00</td><td>33.33</td>
+                  <td>12.33</td><td>1.98×</td><td>1.00</td><td>32.32</td>
+                </tr>
+                <tr>
+                  <td>+ Fast-dLLM</td>
+                  <td>88.95</td><td>12.80×</td><td>12.72</td><td>34.85</td>
+                  <td>62.61</td><td>10.03×</td><td>12.90</td><td>28.79</td>
+                </tr>
+                <tr>
+                  <td>+ LocalLeap</td>
+                  <td>149.15</td><td>21.46×</td><td>21.83</td><td>33.33</td>
+                  <td>74.60</td><td>11.96×</td><td>14.71</td><td>29.29</td>
+                </tr>
+                <tr>
+                  <td>+ EB-Sampler</td>
+                  <td>45.54</td><td>6.55×</td><td>6.46</td><td>33.33</td>
+                  <td>57.69</td><td>9.24×</td><td>9.43</td><td>30.30</td>
+                </tr>
+                <tr>
+                  <td>+ KLASS</td>
+                  <td>98.54</td><td>14.18×</td><td>14.93</td><td>32.83</td>
+                  <td>54.34</td><td>8.71×</td><td>9.00</td><td>29.29</td>
+                </tr>
+                <tr>
+                  <td>+ Sparse-dLLM</td>
+                  <td>38.66</td><td>5.56×</td><td>1.00</td><td class="score-drop">30.30</td>
+                  <td>34.06</td><td>5.46×</td><td>1.00</td><td>32.83</td>
+                </tr>
+                <tr>
+                  <td>+ Learn2PD</td>
+                  <td>29.13</td><td>4.19×</td><td>4.11</td><td>33.33</td>
+                  <td>71.03</td><td>11.38×</td><td>11.48</td><td>33.33</td>
+                </tr>
+                <tr class="ours-row">
+                  <td>+ STDec</td>
+                  <td class="best-val">193.62</td><td class="best-val">27.86×</td><td class="best-val">27.94</td><td>32.83</td>
+                  <td class="best-val">92.08</td><td class="best-val">14.76×</td><td class="best-val">14.72</td><td>29.29</td>
+                </tr>
+
+                <tr class="baseline-row">
+                  <td rowspan="10">GSM8K</td>
+                  <td>Vanilla</td>
+                  <td>4.71</td><td>1.00×</td><td>1.00</td><td>83.47</td>
+                  <td>4.19</td><td>1.00×</td><td>1.00</td><td>78.01</td>
+                </tr>
+                <tr>
+                  <td>+ Half-Step</td>
+                  <td>9.41</td><td>2.00×</td><td>2.00</td><td class="score-drop">74.22</td>
+                  <td>8.25</td><td>1.97×</td><td>2.00</td><td class="score-drop">75.82</td>
+                </tr>
+                <tr>
+                  <td>+ dKV-Cache</td>
+                  <td>9.83</td><td>2.09×</td><td>1.00</td><td class="score-drop">79.08</td>
+                  <td>8.82</td><td>2.11×</td><td>1.00</td><td class="score-drop">77.63</td>
+                </tr>
+                <tr>
+                  <td>+ Fast-dLLM</td>
+                  <td>17.20</td><td>3.65×</td><td>3.67</td><td class="score-drop">82.94</td>
+                  <td>12.16</td><td>2.90×</td><td>3.16</td><td>78.77</td>
+                </tr>
+                <tr>
+                  <td>+ LocalLeap</td>
+                  <td>20.71</td><td>4.40×</td><td>4.45</td><td class="score-drop">82.49</td>
+                  <td>17.01</td><td>4.06×</td><td class="best-val">4.02</td><td class="score-drop">77.98</td>
+                </tr>
+                <tr>
+                  <td>+ EB-Sampler</td>
+                  <td>11.40</td><td>2.42×</td><td>2.42</td><td>83.70</td>
+                  <td>7.64</td><td>1.82×</td><td>1.84</td><td>78.77</td>
+                </tr>
+                <tr>
+                  <td>+ KLASS</td>
+                  <td>10.12</td><td>2.15×</td><td>2.28</td><td>83.55</td>
+                  <td>8.97</td><td>2.14×</td><td>2.26</td><td class="score-drop">76.80</td>
+                </tr>
+                <tr>
+                  <td>+ Sparse-dLLM</td>
+                  <td class="best-val">30.90</td><td class="best-val">6.56×</td><td>1.00</td><td class="score-drop">81.88</td>
+                  <td class="best-val">26.11</td><td class="best-val">6.23×</td><td>1.00</td><td class="score-drop">77.71</td>
+                </tr>
+                <tr>
+                  <td>+ Learn2PD</td>
+                  <td>9.01</td><td>1.91×</td><td>1.83</td><td class="score-drop">82.56</td>
+                  <td>16.49</td><td>3.94×</td><td>3.97</td><td>78.09</td>
+                </tr>
+                <tr class="ours-row">
+                  <td>+ STDec</td>
+                  <td>23.70</td><td>5.03×</td><td class="best-val">5.01</td><td class="score-drop">82.34</td>
+                  <td>16.94</td><td>4.04×</td><td>4.00</td><td>78.01</td>
+                </tr>
+
+                <tr class="baseline-row">
+                  <td rowspan="10">MATH</td>
+                  <td>Vanilla</td>
+                  <td>12.67</td><td>1.00×</td><td>1.00</td><td>44.64</td>
+                  <td>11.90</td><td>1.00×</td><td>1.00</td><td>40.38</td>
+                </tr>
+                <tr>
+                  <td>+ Half-Step</td>
+                  <td>25.31</td><td>2.00×</td><td>2.00</td><td class="score-drop">39.40</td>
+                  <td>23.64</td><td>1.99×</td><td>2.00</td><td class="score-drop">39.44</td>
+                </tr>
+                <tr>
+                  <td>+ dKV-Cache</td>
+                  <td>15.56</td><td>1.23×</td><td>1.00</td><td class="score-drop">44.04</td>
+                  <td>14.73</td><td>1.24×</td><td>1.00</td><td>40.90</td>
+                </tr>
+                <tr>
+                  <td>+ Fast-dLLM</td>
+                  <td>40.26</td><td>3.18×</td><td>3.22</td><td class="score-drop">44.16</td>
+                  <td>39.00</td><td>3.28×</td><td>3.54</td><td>41.00</td>
+                </tr>
+                <tr>
+                  <td>+ LocalLeap</td>
+                  <td>52.35</td><td>4.13×</td><td>4.28</td><td class="score-drop">44.26</td>
+                  <td>49.93</td><td>4.20×</td><td class="best-val">4.65</td><td class="score-drop">39.66</td>
+                </tr>
+                <tr>
+                  <td>+ EB-Sampler</td>
+                  <td>26.05</td><td>2.06×</td><td>2.06</td><td>48.22</td>
+                  <td>22.38</td><td>1.88×</td><td>1.89</td><td>41.14</td>
+                </tr>
+                <tr>
+                  <td>+ KLASS</td>
+                  <td>20.28</td><td>1.60×</td><td>2.13</td><td>45.90</td>
+                  <td>23.75</td><td>2.00×</td><td>2.50</td><td class="score-drop">38.94</td>
+                </tr>
+                <tr>
+                  <td>+ Sparse-dLLM</td>
+                  <td>43.09</td><td>3.40×</td><td>1.00</td><td class="score-drop">44.08</td>
+                  <td>38.49</td><td>3.23×</td><td>1.00</td><td class="score-drop">34.44</td>
+                </tr>
+                <tr>
+                  <td>+ Learn2PD</td>
+                  <td>22.09</td><td>1.74×</td><td>1.47</td><td class="score-drop">44.26</td>
+                  <td>49.88</td><td>4.19×</td><td>4.23</td><td class="score-drop">40.04</td>
+                </tr>
+                <tr class="ours-row">
+                  <td>+ STDec</td>
+                  <td class="best-val">55.15</td><td class="best-val">4.35×</td><td class="best-val">4.45</td><td>44.64</td>
+                  <td class="best-val">53.05</td><td class="best-val">4.46×</td><td>4.58</td><td class="score-drop">39.86</td>
+                </tr>
+
+                <tr class="group-row"><td colspan="10">Average</td></tr>
+
+                <tr class="baseline-row">
+                  <td rowspan="10"><em>Avg.</em></td>
+                  <td>Vanilla</td>
+                  <td>8.54</td><td>1.00×</td><td>1.00</td><td>54.30</td>
+                  <td>7.77</td><td>1.00×</td><td>1.00</td><td>46.59</td>
+                </tr>
+                <tr>
+                  <td>+ Half-Step</td>
+                  <td>17.08</td><td>2.00×</td><td>2.00</td><td class="score-drop">43.42</td>
+                  <td>15.55</td><td>2.00×</td><td>2.00</td><td class="score-drop">43.25</td>
+                </tr>
+                <tr>
+                  <td>+ dKV-Cache</td>
+                  <td>12.99</td><td>1.52×</td><td>1.00</td><td class="score-drop">52.43</td>
+                  <td>12.06</td><td>1.55×</td><td>1.00</td><td>47.36</td>
+                </tr>
+                <tr>
+                  <td>+ Fast-dLLM</td>
+                  <td>50.03</td><td>5.86×</td><td>6.47</td><td>55.79</td>
+                  <td>42.99</td><td>5.53×</td><td>6.99</td><td>46.95</td>
+                </tr>
+                <tr>
+                  <td>+ LocalLeap</td>
+                  <td>67.93</td><td>7.95×</td><td>8.80</td><td>54.44</td>
+                  <td>53.67</td><td>6.91×</td><td>8.01</td><td class="score-drop">46.17</td>
+                </tr>
+                <tr>
+                  <td>+ EB-Sampler</td>
+                  <td>33.52</td><td>3.93×</td><td>4.29</td><td>56.81</td>
+                  <td>29.55</td><td>3.80×</td><td>4.34</td><td class="score-drop">46.50</td>
+                </tr>
+                <tr>
+                  <td>+ KLASS</td>
+                  <td>39.76</td><td>4.66×</td><td>5.98</td><td>55.86</td>
+                  <td>28.71</td><td>3.69×</td><td>4.62</td><td class="score-drop">46.12</td>
+                </tr>
+                <tr>
+                  <td>+ Sparse-dLLM</td>
+                  <td>37.56</td><td>4.40×</td><td>1.00</td><td class="score-drop">52.72</td>
+                  <td>32.88</td><td>4.23×</td><td>1.00</td><td class="score-drop">43.96</td>
+                </tr>
+                <tr>
+                  <td>+ Learn2PD</td>
+                  <td>26.66</td><td>3.12×</td><td>3.20</td><td class="score-drop">53.78</td>
+                  <td>53.07</td><td>6.83×</td><td>7.56</td><td>47.28</td>
+                </tr>
+                <tr class="ours-row">
+                  <td>+ STDec</td>
+                  <td class="best-val">85.63</td><td class="best-val">10.03×</td><td class="best-val">11.41</td><td>55.16</td>
+                  <td class="best-val">59.09</td><td class="best-val">7.60×</td><td class="best-val">8.43</td><td>46.87</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="exp-note"><strong>Open-ended generation (WritingBench):</strong> Evaluated on 183 English and Chinese creative-writing prompts using the same default hyperparameters without task-specific tuning, STDec improves TPS from <strong>4.36 to 7.99 (1.83×)</strong> and TPF from <strong>1.00 to 1.77</strong> while preserving comparable English and Chinese quality scores.</p>
+        </div>
+
+        <div class="exp-block">
+          <div class="exp-title"><strong>Multimodal understanding benchmarks (LaViDa-Reason).</strong> Comparison of STDec against Prefix-DLM, Fast-dLLM, and LocalLeap across MathVerse, MathVision, MathVista, and their average. Bold values denote the best efficiency, and grayed scores indicate performance drops relative to LaViDa.</div>
+          <div class="table-wrap">
+            <table class="table is-bordered is-fullwidth result-table">
+              <thead>
+                <tr>
+                  <th>Task</th>
+                  <th>Method</th>
+                  <th>TPS&uarr;</th>
+                  <th>Speed&uarr;</th>
+                  <th>Score&uarr;</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="baseline-row">
+                  <td rowspan="5">MathVerse</td>
+                  <td>LaViDa</td>
+                  <td>5.71</td>
+                  <td>1.00×</td>
+                  <td>28.30</td>
+                </tr>
+                <tr>
+                  <td>+ Prefix-DLM</td>
+                  <td>12.22</td>
+                  <td>2.14×</td>
+                  <td class="score-drop">27.03</td>
+                </tr>
+                <tr>
+                  <td>+ Fast-dLLM</td>
+                  <td>11.94</td>
+                  <td>2.09×</td>
+                  <td>28.68</td>
+                </tr>
+                <tr>
+                  <td>+ LocalLeap</td>
+                  <td>14.31</td>
+                  <td>2.51×</td>
+                  <td>28.30</td>
+                </tr>
+                <tr class="ours-row">
+                  <td>+ STDec</td>
+                  <td class="best-val">18.22</td>
+                  <td class="best-val">3.19×</td>
+                  <td>28.30</td>
+                </tr>
+
+                <tr class="baseline-row">
+                  <td rowspan="5">MathVision</td>
+                  <td>LaViDa</td>
+                  <td>5.34</td>
+                  <td>1.00×</td>
+                  <td>19.74</td>
+                </tr>
+                <tr>
+                  <td>+ Prefix-DLM</td>
+                  <td>12.09</td>
+                  <td>2.26×</td>
+                  <td>20.39</td>
+                </tr>
+                <tr>
+                  <td>+ Fast-dLLM</td>
+                  <td>10.87</td>
+                  <td>2.04×</td>
+                  <td>20.72</td>
+                </tr>
+                <tr>
+                  <td>+ LocalLeap</td>
+                  <td>12.81</td>
+                  <td>2.40×</td>
+                  <td>21.71</td>
+                </tr>
+                <tr class="ours-row">
+                  <td>+ STDec</td>
+                  <td class="best-val">16.71</td>
+                  <td class="best-val">3.13×</td>
+                  <td>21.71</td>
+                </tr>
+
+                <tr class="baseline-row">
+                  <td rowspan="5">MathVista</td>
+                  <td>LaViDa</td>
+                  <td>5.66</td>
+                  <td>1.00×</td>
+                  <td>47.20</td>
+                </tr>
+                <tr>
+                  <td>+ Prefix-DLM</td>
+                  <td>12.38</td>
+                  <td>2.19×</td>
+                  <td class="score-drop">40.90</td>
+                </tr>
+                <tr>
+                  <td>+ Fast-dLLM</td>
+                  <td>15.31</td>
+                  <td>2.70×</td>
+                  <td>47.50</td>
+                </tr>
+                <tr>
+                  <td>+ LocalLeap</td>
+                  <td>18.19</td>
+                  <td>3.21×</td>
+                  <td>47.70</td>
+                </tr>
+                <tr class="ours-row">
+                  <td>+ STDec</td>
+                  <td class="best-val">24.66</td>
+                  <td class="best-val">4.36×</td>
+                  <td class="score-drop">46.20</td>
+                </tr>
+
+                <tr class="baseline-row">
+                  <td rowspan="5"><em>Avg.</em></td>
+                  <td>LaViDa</td>
+                  <td>5.57</td>
+                  <td>1.00×</td>
+                  <td>31.75</td>
+                </tr>
+                <tr>
+                  <td>+ Prefix-DLM</td>
+                  <td>12.23</td>
+                  <td>2.20×</td>
+                  <td class="score-drop">29.44</td>
+                </tr>
+                <tr>
+                  <td>+ Fast-dLLM</td>
+                  <td>12.71</td>
+                  <td>2.28×</td>
+                  <td>32.30</td>
+                </tr>
+                <tr>
+                  <td>+ LocalLeap</td>
+                  <td>15.10</td>
+                  <td>2.71×</td>
+                  <td>32.57</td>
+                </tr>
+                <tr class="ours-row">
+                  <td>+ STDec</td>
+                  <td class="best-val">19.86</td>
+                  <td class="best-val">3.57×</td>
+                  <td>32.07</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="exp-block" style="margin-bottom:0;">
+          <div class="exp-title"><strong>Further scalability: long-context generation &amp; composability with KV-cache methods.</strong> STDec scales strongly to 1024-token generation and stacks cleanly on top of cache-based methods (dKV-Cache and Prefix-DLM) because caching lowers per-step forward cost while STDec reduces the number of forward passes.</div>
+          <div class="columns is-variable is-4 scalability-grid" style="margin-top:0.4rem;">
+            <div class="column is-4">
+              <div class="panel-card">
+                <a href="assets/figures/speed_bars_llada_long_sequence.pdf" target="_blank" rel="noopener">
+                  <img src="images/llada_long_results.png?v=2" alt="Long-context 1024-token results on LLaDA" loading="lazy">
+                </a>
+                <p class="panel-caption"><strong>(a) Long-context (1024 tokens) on LLaDA.</strong> Achieves <strong>10.96×–47.80×</strong> throughput gains (up to 47.80× on GPQA with the same score).</p>
+              </div>
+            </div>
+            <div class="column is-4">
+              <div class="panel-card">
+                <a href="assets/figures/speed_bars_llada.pdf" target="_blank" rel="noopener">
+                  <img src="images/llada_results.png?v=2" alt="STDec stacked with dKV-Cache on LLaDA" loading="lazy">
+                </a>
+                <p class="panel-caption"><strong>(b) Stacking with dKV-Cache on LLaDA.</strong> Adds <strong>11.2×</strong> (GPQA), <strong>3.2×</strong> (GSM8K), and <strong>9.5×</strong> (MBPP) over dKV-Cache (up to 22.20× over vanilla).</p>
+              </div>
+            </div>
+            <div class="column is-4">
+              <div class="panel-card">
+                <a href="assets/figures/speed_bars_lavida.pdf" target="_blank" rel="noopener">
+                  <img src="images/lavida_results.png?v=2" alt="STDec stacked with Prefix-Cache on LaViDa" loading="lazy">
+                </a>
+                <p class="panel-caption"><strong>(c) Stacking with Prefix-Cache on LaViDa.</strong> Reaches <strong>7.35×</strong> (MathVerse), <strong>7.34×</strong> (MathVision), and <strong>10.81×</strong> (MathVista) over baseline.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container is-max-desktop">
+        <h2 class="title is-3 section-title has-text-centered">Ablation &amp; Analysis</h2>
+
+        <div class="columns is-variable is-5" style="align-items:stretch; margin-bottom:1.25rem;">
+          <div class="column is-5">
+            <div class="panel-card">
+              <a href="assets/figures/speed_bars_ablation_module.pdf" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;padding:0.35rem;border:1px solid var(--border-color);background:#fff;margin-bottom:0.65rem;">
+                <img src="images/ablation_module.png?v=2" alt="Module ablation on HumanEval with LLaDA" loading="lazy" style="margin-bottom:0;">
+              </a>
+              <p class="panel-caption"><strong>Module ablation (HumanEval, LLaDA-8B-Instruct).</strong> Temporal-aware decoding raises TPS from 10.82 to 32.89 without sacrificing score; combining spatial and temporal decoding reaches <strong>52.92 TPS (4.89×)</strong>.</p>
+            </div>
+          </div>
+          <div class="column is-7">
+            <div class="analysis-card">
+              <div class="analysis-item">
+                <h3>Complementary Spatial &amp; Temporal Gains</h3>
+                <p>Both spatial-aware and temporal-aware modules independently accelerate decoding while preserving generation quality, and combining them delivers the strongest speed-quality trade-off across both HumanEval (10.82 &rarr; 52.92 TPS) and GSM8K (4.19 &rarr; 16.94 TPS).</p>
+              </div>
+              <div class="analysis-item">
+                <h3>Error Risk &amp; Decoding Safety Analysis</h3>
+                <p>STDec maintains high semantic consistency with vanilla decoding: output token embedding cosine similarity reaches <strong>99.1%</strong> on HumanEval and <strong>98.9%</strong> on GSM8K. Furthermore, STDec satisfies the theoretical aggregate error-budget certificate in over 90% of decoding steps (<strong>90.8%</strong> on GSM8K and <strong>91.7%</strong> on HumanEval).</p>
+              </div>
+              <div class="analysis-item">
+                <h3>Single Fixed Default Setting</h3>
+                <p>All textual reasoning, multimodal understanding, and open-ended writing experiments share a single fixed hyperparameter configuration (&tau;<sub>high</sub> = 0.9, &tau;<sub>low</sub> = 0.3, &sigma; = 1.0, radius = 2, &alpha; = 0.85) without per-task tuning.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="exp-title"><strong>Hyperparameter sensitivity on HumanEval with LLaDA-8B-Instruct.</strong> Impact of initial high threshold &tau;<sub>high</sub>, initial low threshold &tau;<sub>low</sub>, Gaussian smoothing &sigma;, and temporal relaxation factor &alpha;. Red markers indicate the default setting (4.89× speedup over vanilla LLaDA).</div>
+        <div class="columns is-variable is-3 ablation-grid" style="margin-top:0.4rem;">
+          <div class="column is-3">
+            <div class="panel-card">
+              <a href="assets/figures/ablation_humaneval_high_threshold.pdf" target="_blank" rel="noopener">
+                <img src="assets/previews/ablation_humaneval_high_threshold.png" alt="Ablation on high threshold tau_high" loading="lazy">
+              </a>
+              <p class="panel-caption has-text-centered">(a) High threshold &tau;<sub>high</sub></p>
+            </div>
+          </div>
+          <div class="column is-3">
+            <div class="panel-card">
+              <a href="assets/figures/ablation_humaneval_low_threshold.pdf" target="_blank" rel="noopener">
+                <img src="assets/previews/ablation_humaneval_low_threshold.png" alt="Ablation on low threshold tau_low" loading="lazy">
+              </a>
+              <p class="panel-caption has-text-centered">(b) Low threshold &tau;<sub>low</sub></p>
+            </div>
+          </div>
+          <div class="column is-3">
+            <div class="panel-card">
+              <a href="assets/figures/ablation_humaneval_sigma.pdf" target="_blank" rel="noopener">
+                <img src="assets/previews/ablation_humaneval_sigma.png" alt="Ablation on Gaussian sigma" loading="lazy">
+              </a>
+              <p class="panel-caption has-text-centered">(c) Smoothing factor &sigma;</p>
+            </div>
+          </div>
+          <div class="column is-3">
+            <div class="panel-card">
+              <a href="assets/figures/ablation_humaneval_relax_factor.pdf" target="_blank" rel="noopener">
+                <img src="assets/previews/ablation_humaneval_relax_factor.png" alt="Ablation on relaxation factor alpha" loading="lazy">
+              </a>
+              <p class="panel-caption has-text-centered">(d) Relaxation factor &alpha;</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section is-light">
+      <div class="container is-max-desktop">
+        <h2 class="title is-3 section-title has-text-centered">Case Study</h2>
+        <div class="case-block">
+          <div class="case-question">
+            <span class="status-tag">Multimodal</span>
+            <h3>Case study on multimodal understanding with LaViDa-Reason</h3>
+            <p>STDec preserves the same key objects and relative spatial relations in the generated scene description while reducing decoding time from <strong>99.17 s to 34.41 s (2.88× speedup)</strong> on LaViDa-Reason.</p>
+          </div>
+          <div class="panel-card">
+            <a href="assets/figures/visual.pdf" target="_blank" rel="noopener">
+              <img src="images/qualitative.png" alt="Case study on multimodal understanding with LaViDa-Reason" loading="lazy">
+            </a>
+          </div>
+        </div>
+
+        <div class="case-block">
+          <div class="case-question">
+            <span class="status-tag muted">Question 1</span>
+            <h3>Case study on GSM8K with LLaDA-8B-Instruct</h3>
+            <p>Lily can run 12 kilometers per hour for 4 hours. After that, she runs 6 kilometers per hour. How many kilometers can she run in 8 hours?</p>
+          </div>
+          <div class="columns is-variable is-5 case-columns">
+            <div class="column is-6">
+              <div class="case-answer">
+                <div class="case-answer-head">LLaDA-8B-Instruct <span>12.04 secs</span></div>
+                <div class="case-answer-body">
+                  <p>To determine how many kilometers Lily can run in 8 hours, we need to break down the problem into two parts: the distance she runs in the first 4 hours and the distance she runs in the next 4 hours.</p>
+                  <p>First, let's calculate the distance she runs in the first 4 hours:</p>
+                  <p>- She runs 12 kilometers per hour for 4 hours.<br>- Distance = Speed × Time<br>- Distance in the first 4 hours = 12 km/h × 4 h = 48 km</p>
+                  <p>Next, let's calculate the distance she runs in the next 4 hours:</p>
+                  <p>- She runs 6 kilometers per hour for 4 hours.<br>- Distance = Speed × Time<br>- Distance in the next 4 hours = 6 km/h × 4 h = 24 km</p>
+                  <p>Now, we add the distances from both parts to find the total distance she can run in 8 hours:</p>
+                  <p>- Total distance = Distance in the first 4 hours + Distance in the next 4 hours<br>- Total distance = 48 km + 24 km = 72 km</p>
+                  <p>Therefore, Lily can run a total of 72 kilometers in 8 hours.</p>
+                </div>
+              </div>
+            </div>
+            <div class="column is-6">
+              <div class="case-answer case-answer-ours">
+                <div class="case-answer-head">+ STDec <span>2.55 secs (4.72×)</span></div>
+                <div class="case-answer-body">
+                  <p>To determine how many kilometers Lily can run in 8 hours, we need to break down the problem into two parts: the distance she runs in the first 4 hours and the distance she runs in the next 4 hours.</p>
+                  <p>First, let's calculate the distance she runs in the first 4 hours:</p>
+                  <p>- Speed: 12 kilometers per hour<br>- Time: 4 hours<br>- Distance = Speed × Time<br>- Distance = 12 km/h × 4 h<br>- Distance = 48 kilometers</p>
+                  <p>Next, let's calculate the distance she runs in the next 4 hours:</p>
+                  <p>- Speed: 6 kilometers per hour<br>- Time: 4 hours<br>- Distance = Speed × Time<br>- Distance = 6 km/h × 4 h<br>- Distance = 24 kilometers</p>
+                  <p>Now, we add the distances from both parts to find the total distance she can run in 8 hours:</p>
+                  <p>- Total distance = Distance in the first 4 hours + Distance in the next 4 hours<br>- Total distance = 48 km + 24 km<br>- Total distance = 72 kilometers</p>
+                  <p>Therefore, Lily can run <strong>72 kilometers</strong> in 8 hours.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="case-block">
+          <div class="case-question">
+            <span class="status-tag muted">Question 2</span>
+            <h3>Case study on GSM8K with LLaDA-8B-Instruct</h3>
+            <p>Joy can read 8 pages of a book in 20 minutes. How many hours will it take her to read 120 pages?</p>
+          </div>
+          <div class="columns is-variable is-5 case-columns">
+            <div class="column is-6">
+              <div class="case-answer">
+                <div class="case-answer-head">LLaDA-8B-Instruct <span>11.94 secs</span></div>
+                <div class="case-answer-body">
+                  <p>To determine how many hours it will take Joy to read 120 pages, we need to follow these steps:</p>
+                  <p>Step 1: Calculate Joy's reading rate in pages per minute.<br>Joy reads 8 pages in 20 minutes. Therefore, her reading rate is 8 / 20 = 0.4 pages per minute.</p>
+                  <p>Step 2: Determine the total time required to read 120 pages.<br>Since Joy's reading rate is 0.4 pages per minute, the time required to read 120 pages is 120 / 0.4 = 300 minutes.</p>
+                  <p>Step 3: Convert the total time from minutes to hours.<br>There are 60 minutes in an hour, so 300 / 60 = 5 hours.</p>
+                  <p>Therefore, it will take Joy 5 hours to read 120 pages.</p>
+                </div>
+              </div>
+            </div>
+            <div class="column is-6">
+              <div class="case-answer case-answer-ours">
+                <div class="case-answer-head">+ STDec <span>2.60 secs (4.59×)</span></div>
+                <div class="case-answer-body">
+                  <p>To determine how many hours it will take Joy to read 120 pages, we need to follow these steps:</p>
+                  <p>Step 1: Calculate Joy's reading rate in pages per minute.<br>Joy reads 8 pages in 20 minutes. Therefore, her reading rate is 8 / 20 = 0.4 pages per minute.</p>
+                  <p>Step 2: Determine the total time required to read 120 pages.<br>Since Joy reads at a rate of 0.4 pages per minute, the total time required to read 120 pages is 120 / 0.4 = 300 minutes.</p>
+                  <p>Step 3: Convert the total time from minutes to hours.<br>Total time in hours = 300 / 60 = 5 hours.</p>
+                  <p>Final answer: 5.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="citation">
+      <div class="container is-max-desktop">
+        <h2 class="title is-3 section-title has-text-centered">Citation</h2>
+        <div class="columns is-centered">
+          <div class="column is-10">
+            <div class="bib-box">
+              <div class="bib-header">
+                <strong>BibTeX</strong>
+                <button class="copy-bibtex-btn" type="button" onclick="copyBibTeX()">Copy</button>
+              </div>
+              <pre id="bibtex-code">@article{chen2026stdec,
+  title={STDec: Spatio-Temporal Stability Guided Decoding for dLLMs},
+  author={Chen, Yuzhe and Cao, Jiale and Liu, Xuyang and Xie, Jin and Yang, Aiping and Pang, Yanwei},
+  journal={arXiv preprint arXiv:2604.06330},
+  year={2026}
+}</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
